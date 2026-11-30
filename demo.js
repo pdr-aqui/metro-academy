@@ -143,6 +143,22 @@ const F = {
     if (!S.conclusoes.some(x => x.pessoa_id === p_pessoa && x.aula_id === p_aula)) S.conclusoes.push({ pessoa_id: p_pessoa, aula_id: p_aula, sessao_id: null, criterio: "equivalencia", motivo: p_motivo.trim(), registrado_por: por, em: agora() });
     audita("equivalencia", `${p_pessoa}/${p_aula}`, null, null, p_motivo); recalcula(p_pessoa, p_aula);
   },
+  /* Aulas feitas antes do sistema (espelho de banco/06_aulas_ja_feitas.sql) */
+  academy_registrar_aulas_feitas({ p_pessoa, p_aulas, p_data, p_obs }) {
+    const por = exige("admin", "operador"); if (!p_aulas || !p_aulas.length) erro("dados_invalidos");
+    if (p_data && p_data > hojeISO()) erro("data_futura"); if (!S.pessoas.some(p => p.id === p_pessoa)) erro("pessoa_inexistente");
+    let n = 0;
+    p_aulas.forEach(aid => { if (!S.aulas.some(a => a.id === aid)) erro("dados_invalidos");
+      if (S.conclusoes.some(x => x.pessoa_id === p_pessoa && x.aula_id === aid)) return;
+      S.conclusoes.push({ pessoa_id: p_pessoa, aula_id: aid, sessao_id: null, criterio: "historico", motivo: vazio(p_obs) ? "Registrada na ficha (aula feita antes do sistema)" : p_obs.trim(), registrado_por: por, data: p_data || null, em: agora() });
+      n++; recalcula(p_pessoa, aid); });
+    audita("registrar_aulas_feitas", p_pessoa, null, { aulas: p_aulas, data: p_data || null, registradas: n }, p_obs || null); return n;
+  },
+  academy_remover_aula_feita({ p_pessoa, p_aula, p_motivo }) {
+    exige("admin", "operador"); if (vazio(p_motivo)) erro("motivo_obrigatorio");
+    const k = S.conclusoes.find(x => x.pessoa_id === p_pessoa && x.aula_id === p_aula); if (!k || k.criterio !== "historico") erro("nao_historico");
+    S.conclusoes = S.conclusoes.filter(x => x !== k); audita("remover_aula_feita", `${p_pessoa}/${p_aula}`, k, null, p_motivo); recalcula(p_pessoa, p_aula);
+  },
   /* Prova e certificado por nível (espelho de banco/03_provas_certificados.sql) */
   academy_lancar_prova({ p_nivel, p_data, p_itens }) {
     const por = exige("admin", "operador"); if (!/^N[1-4]$/.test(p_nivel) || !p_data || !Array.isArray(p_itens) || !p_itens.length) erro("dados_invalidos");
