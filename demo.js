@@ -159,6 +159,18 @@ const F = {
     const k = S.conclusoes.find(x => x.pessoa_id === p_pessoa && x.aula_id === p_aula); if (!k || k.criterio !== "historico") erro("nao_historico");
     S.conclusoes = S.conclusoes.filter(x => x !== k); audita("remover_aula_feita", `${p_pessoa}/${p_aula}`, k, null, p_motivo); recalcula(p_pessoa, p_aula);
   },
+  academy_ajustar_trilha({ p_pessoa, p_ate, p_motivo, p_data }) {
+    const por = exige("admin", "operador"); if (vazio(p_motivo)) erro("motivo_obrigatorio");
+    if (p_data && p_data > hojeISO()) erro("data_futura"); if (!S.pessoas.some(p => p.id === p_pessoa)) erro("pessoa_inexistente");
+    const ord = S.aulas.filter(a => a.situacao !== "inativo").sort((x, y) => x.nivel < y.nivel ? -1 : x.nivel > y.nivel ? 1 : x.numero - y.numero);
+    const alvo = p_ate ? ord.findIndex(a => a.id === p_ate) + 1 : 0; if (p_ate && !alvo) erro("dados_invalidos");
+    let reg = 0, rem = 0, man = 0;
+    ord.forEach((a, i) => { const k = S.conclusoes.find(x => x.pessoa_id === p_pessoa && x.aula_id === a.id);
+      if (i < alvo) { if (!k) { S.conclusoes.push({ pessoa_id: p_pessoa, aula_id: a.id, sessao_id: null, criterio: "historico", motivo: "Ajuste de nível: " + p_motivo.trim(), registrado_por: por, data: p_data || null, em: agora() }); reg++; recalcula(p_pessoa, a.id); } }
+      else if (k) { if (k.criterio === "historico") { S.conclusoes = S.conclusoes.filter(x => x !== k); rem++; recalcula(p_pessoa, a.id); } else man++; } });
+    audita("ajustar_trilha", p_pessoa, null, { ate: p_ate, data: p_data || null, registradas: reg, removidas: rem, mantidas: man }, p_motivo);
+    return { registradas: reg, removidas: rem, mantidas: man };
+  },
   /* Prova e certificado por nível (espelho de banco/03_provas_certificados.sql) */
   academy_lancar_prova({ p_nivel, p_data, p_itens }) {
     const por = exige("admin", "operador"); if (!/^N[1-4]$/.test(p_nivel) || !p_data || !Array.isArray(p_itens) || !p_itens.length) erro("dados_invalidos");

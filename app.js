@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-const CFG = window.ACADEMY_CONFIG || {}, DEMO = !CFG.supabaseUrl || /[?&]demo\b/.test(location.search), VER = "0.4.0";
+const CFG = window.ACADEMY_CONFIG || {}, DEMO = !CFG.supabaseUrl || /[?&]demo\b/.test(location.search), VER = "0.5.0";
 const $app = document.getElementById("app"), $modal = document.getElementById("modal"), $aviso = document.getElementById("aviso");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const D0 = s => new Date(String(s).slice(0, 10) + "T12:00:00");
@@ -240,7 +240,7 @@ function vFicha(pid) {
   ${marcosLin.length ? `<h2><i class="bolinha b-verde"></i>Provas e certificados</h2><div class="tab"><table><thead><tr><th>Data</th><th>Nível</th><th>Etapa</th><th>Resultado</th><th>Lançado por</th>${pode() ? "<th></th>" : ""}</tr></thead><tbody>${marcosLin.map(x => x.html).join("")}</tbody></table></div>` : ""}
   ${reps.length ? `<h2><i class="bolinha b-azul"></i>Reposições</h2><div class="painel"><div class="lista">${reps.map(itemRep).join("")}</div></div>` : ""}
   ${admin() && !B.C.permite_equivalencia ? `<p class="nota">${IC.info}<span>Equivalência (conclusão sem presença) fica desligada até a UMC aprovar a regra. Liga em Catálogo › Regras.</span></p>` : ""}`,
-  { titulo: quem(p), voltar: `<button class="voltar" data-r="consultores">${IC.volta}Consultores</button>`, lado: pode() ? `<button class="btn claro peq" data-jf="${esc(pid)}">${IC.mais}Registrar aulas já feitas</button>` : "", sub: `ID ${esc(p.id)} · ${esc(p.funcao || "")} · ${esc(p.situacao || "")}<br>${lideranca(p)}` });
+  { titulo: quem(p), voltar: `<button class="voltar" data-r="consultores">${IC.volta}Consultores</button>`, lado: pode() ? `<button class="btn claro peq" data-nv="${esc(pid)}">Ajustar nível</button><button class="btn claro peq" data-jf="${esc(pid)}">${IC.mais}Registrar aulas já feitas</button>` : "", sub: `ID ${esc(p.id)} · ${esc(p.funcao || "")} · ${esc(p.situacao || "")}<br>${lideranca(p)}` });
 }
 
 /* ===== Reposições ===== */
@@ -526,6 +526,26 @@ function dlgJaFeitas(pid) {
     return age(() => rpc("academy_registrar_aulas_feitas", { p_pessoa: pid, p_aulas: [...sel], p_data: val("jd") || null, p_obs: val("jo").trim() || null }), `${sel.size} ${sel.size === 1 ? "aula registrada" : "aulas registradas"} como já feitas.`)(ev); };
   conta();
 }
+/* Voltar ou avançar a pessoa na trilha: escolhe a última aula que ela já fez */
+function dlgNivel(pid) {
+  const p = B.pes.get(pid), ord = B.niveis.flatMap(nv => B.nivelAulas(nv)), kc = a => B.conc.get(pid + "|" + a.id);
+  let atual = 0; while (atual < ord.length && kc(ord[atual])) atual++;
+  const pos = id => id ? ord.findIndex(a => a.id === id) + 1 : 0, rot = i => i ? `${ord[i - 1].nivel} · Aula ${ord[i - 1].numero}` : "nenhuma aula";
+  modal(`<h2>Ajustar nível</h2><p><b>${quem(p)}</b><br><span class="muted">Hoje está em dia até <b>${esc(rot(atual))}</b>. Escolha a última aula que a pessoa já fez: para frente, as aulas que faltam contam como feitas antes do sistema; para trás, esses registros são desfeitos.</span></p>
+  <div class="campo"><label for="nt">Já fez até</label><select id="nt"><option value="">Nenhuma aula (começar do zero)</option>${B.niveis.map(nv => `<optgroup label="${esc(nv)}">${B.nivelAulas(nv).map(a => `<option value="${a.id}" ${pos(a.id) === atual ? "selected" : ""}>${esc(nv)} · Aula ${a.numero} · ${esc(a.titulo)}</option>`).join("")}</optgroup>`).join("")}</select></div>
+  <p class="nota" id="nr"></p>
+  <div class="grade2"><div class="campo"><label for="nd">Quando fez (opcional)</label><input id="nd" type="date" max="${B.hoje}"></div><div class="campo"><label for="nm">Motivo</label><input id="nm" placeholder="Ex.: já fez a aula 3 em outubro"></div></div>
+  <div class="bts"><button class="btn txt" data-a="fecha">Voltar</button><button class="btn" id="go">Ajustar</button></div><div class="erro" id="er" role="alert"></div>`, true);
+  let msg = "";
+  const prev = () => { const alvo = pos(val("nt")), reg = ord.filter((a, i) => i < alvo && !kc(a)).length, depois = ord.filter((a, i) => i >= alvo && kc(a)), rem = depois.filter(a => kc(a).criterio === "historico").length, man = depois.length - rem;
+    const partes = [reg && `${reg} ${reg === 1 ? "aula passa" : "aulas passam"} a contar como feita${reg === 1 ? "" : "s"}`, rem && `${rem} ${rem === 1 ? "registro é desfeito" : "registros são desfeitos"}`].filter(Boolean);
+    document.getElementById("nr").innerHTML = `${IC.info}<span>${partes.length ? partes.join(" · ") + "." : "Nada muda nas aulas."}${man ? ` ${man} ${man === 1 ? "aula continua concluída" : "aulas continuam concluídas"} por presença em sessão ou equivalência (não dá para desfazer por aqui).` : ""}</span>`;
+    const g = document.getElementById("go"); g.disabled = !reg && !rem; msg = partes.length ? `Nível ajustado: ${partes.join(", ")}.` : ""; };
+  document.getElementById("nt").oninput = prev;
+  document.getElementById("go").onclick = ev => { if (!val("nm").trim()) { erMsg("Informe o motivo."); return; } if (val("nd") && val("nd") > B.hoje) { erMsg("A data não pode ser no futuro."); return; }
+    return age(() => rpc("academy_ajustar_trilha", { p_pessoa: pid, p_ate: val("nt") || null, p_motivo: val("nm").trim(), p_data: val("nd") || null }), msg)(ev); };
+  prev();
+}
 function dlgSemId() {
   modal(`<h2>Ativos sem ID</h2><p class="muted">O ID segue a regra da coluna ID da ETV: 3 primeiras letras do nome + 3 últimas + 3 primeiros dígitos do CPF. Quando dois CPFs geram o mesmo ID, quem entrou primeiro na Metrocasa fica com ele e quem entrou depois recebe o sufixo -2, -3. Fica sem ID só quem está com o nome incompleto na ETV; corrigido o cadastro, a pessoa aparece na próxima sincronização.</p><div class="lista-simples">${B.sem_id.map(p => `<div><b>${quem(p)}</b><small>${p.motivo ? esc(p.motivo) + " · " : ""}${lideranca(p)}</small></div>`).join("") || "<p>Nenhum.</p>"}</div><div class="bts"><button class="btn" data-a="fecha">Fechar</button></div>`, true);
 }
@@ -548,6 +568,7 @@ document.addEventListener("click", async ev => {
   if (D.ra) { try { await rpc("academy_reativar_reposicao", { p_id: +D.ra }); await recarrega(); avisa("Reposição reativada.", "ok"); } catch (e) { avisa(msgErro(e), "erro"); } return; }
   if (D.eq) { const [pid, aid] = D.eq.split("|"); return dlgTexto(`Equivalência: ${nomeAula(B.aul.get(aid))}`, "Registra a aula como concluída sem presença. Use só com regra aprovada pela UMC.", "Motivo e regra aplicada", m => rpc("academy_equivalencia", { p_pessoa: pid, p_aula: aid, p_motivo: m }), "Equivalência registrada.", "Registrar"); }
   if (D.jf) return dlgJaFeitas(D.jf);
+  if (D.nv) return dlgNivel(D.nv);
   if (D.xh) { const [pid, aid] = D.xh.split("|"); return dlgTexto(`Desfazer: ${nomeAula(B.aul.get(aid))}`, "A aula deixa de contar como feita antes do sistema. Se a pessoa tiver presença numa sessão desta aula, ela continua concluída por presença. Fica registrado com o motivo.", "Motivo", m => rpc("academy_remover_aula_feita", { p_pessoa: pid, p_aula: aid, p_motivo: m }), "Registro desfeito.", "Desfazer", true); }
   if (D.ea) return dlgAula(D.ea); if (D.et) return dlgTurma(D.et);
   if (D.xp) return dlgTexto("Excluir prova", "A tentativa sai do histórico da pessoa. A exclusão fica registrada com o motivo.", "Motivo", m => rpc("academy_excluir_prova", { p_id: +D.xp, p_motivo: m }), "Prova excluída.", "Excluir prova", true);
