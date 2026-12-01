@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-const CFG = window.ACADEMY_CONFIG || {}, DEMO = !CFG.supabaseUrl || /[?&]demo\b/.test(location.search), VER = "0.6.0";
+const CFG = window.ACADEMY_CONFIG || {}, DEMO = !CFG.supabaseUrl || /[?&]demo\b/.test(location.search), VER = "0.6.1";
 const $app = document.getElementById("app"), $modal = document.getElementById("modal"), $aviso = document.getElementById("aviso");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const D0 = s => new Date(String(s).slice(0, 10) + "T12:00:00");
@@ -225,6 +225,13 @@ function vCons() {
 }
 let pintaCons = null;
 
+/* Nível atual = nível da primeira aula que falta na trilha (segue as aulas, inclusive as ajustadas); tudo feito = último nível concluído */
+function seloNivel(pid) {
+  const ord = B.niveis.flatMap(nv => B.nivelAulas(nv)), prox = ord.find(a => !B.conc.has(pid + "|" + a.id));
+  if (!ord.length) return "";
+  const nv = prox ? prox.nivel : ord[ord.length - 1].nivel, dica = prox ? `Nível atual ${nv}: próxima aula é a ${prox.numero}` : `Concluiu todas as aulas até o ${nv}`;
+  return `<span class="selo-nivel" title="${esc(dica)}"><span class="sr">Nível atual </span>${esc(nv)}${prox ? "" : " ✓"}</span>`;
+}
 function vFicha(pid) {
   const p = B.pes.get(pid); if (!p) return vai("consultores");
   const hist = (B.porPes.get(pid) || []).map(v => ({ v, s: B.ses.get(v.sessao_id) })).sort((x, y) => ordSes(y.s, x.s)), reps = (B.repPes.get(pid) || []).slice().sort((x, y) => y.id - x.id);
@@ -240,7 +247,7 @@ function vFicha(pid) {
   ${marcosLin.length ? `<h2><i class="bolinha b-verde"></i>Provas e certificados</h2><div class="tab"><table><thead><tr><th>Data</th><th>Nível</th><th>Etapa</th><th>Resultado</th><th>Lançado por</th>${pode() ? "<th></th>" : ""}</tr></thead><tbody>${marcosLin.map(x => x.html).join("")}</tbody></table></div>` : ""}
   ${reps.length ? `<h2><i class="bolinha b-azul"></i>Reposições</h2><div class="painel"><div class="lista">${reps.map(itemRep).join("")}</div></div>` : ""}
   ${admin() && !B.C.permite_equivalencia ? `<p class="nota">${IC.info}<span>Equivalência (conclusão sem presença) fica desligada até a UMC aprovar a regra. Liga em Catálogo › Regras.</span></p>` : ""}`,
-  { titulo: quem(p), voltar: `<button class="voltar" data-r="consultores">${IC.volta}Consultores</button>`, lado: pode() ? `<button class="btn claro peq" data-nv="${esc(pid)}">Ajustar nível</button><button class="btn claro peq" data-jf="${esc(pid)}">${IC.mais}Registrar aulas já feitas</button>` : "", sub: `ID ${esc(p.id)} · ${esc(p.funcao || "")} · ${esc(p.situacao || "")}<br>${lideranca(p)}` });
+  { titulo: `${quem(p)} ${seloNivel(pid)}`, voltar: `<button class="voltar" data-r="consultores">${IC.volta}Consultores</button>`, lado: pode() ? `<button class="btn claro peq" data-nv="${esc(pid)}">Ajustar nível</button><button class="btn claro peq" data-jf="${esc(pid)}">${IC.mais}Registrar aulas já feitas</button>` : "", sub: `ID ${esc(p.id)} · ${esc(p.funcao || "")} · ${esc(p.situacao || "")}<br>${lideranca(p)}` });
 }
 
 /* ===== Reposições ===== */
