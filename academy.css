@@ -82,6 +82,7 @@
 .campo-f input,.campo-f select,.filtros select,.filtros input{min-height:46px;padding:8px 12px;font-size:15.5px}
 .filtros .bus input{padding-left:44px}
 .selo-nivel{display:inline-block;font:800 .8em/1 "Space Grotesk",Inter,sans-serif;color:var(--mc-3);background:#fff;padding:.12em .3em;border-radius:.2em;margin-left:.2em;vertical-align:.04em;letter-spacing:.01em;box-shadow:0 2px 8px rgba(0,0,0,.14);white-space:nowrap}
+.cons .selo-nivel{font-size:12.5px;padding:3px 6px;border-radius:5px;margin-left:4px;vertical-align:1px;background:var(--mc-3);color:#fff;box-shadow:none}
 .filtros select{padding-right:36px}
 .bts-rel{display:flex;align-items:flex-end;gap:8px;flex-wrap:wrap}
 .chips-f{display:flex;gap:6px;flex-wrap:wrap;background:var(--sup);padding:10px;border-radius:var(--r-bloco);box-shadow:var(--s2);margin-bottom:12px}
