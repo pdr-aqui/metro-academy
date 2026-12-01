@@ -93,6 +93,15 @@ const F = {
     const s = ses(p_sessao); if (s.status !== "prevista") erro("sessao_fechada"); const antes = copia(s);
     s.status = "cancelada"; s.motivo_cancelamento = p_motivo.trim(); audita("cancelar_sessao", String(s.id), antes, null, p_motivo); recalculaSessao(s.id);
   },
+  academy_excluir_sessao({ p_sessao, p_motivo }) {
+    exige("admin", "operador"); if (vazio(p_motivo)) erro("motivo_obrigatorio");
+    const s = ses(p_sessao); if (!s) erro("dados_invalidos"); if (s.status === "realizada") erro("sessao_realizada");
+    const conv = S.convocacoes.filter(v => v.sessao_id === s.id), pes = conv.map(v => v.pessoa_id);
+    S.reposicoes.forEach(r => { if (r.nova_sessao_id === s.id) { r.nova_sessao_id = null; r.data_programada = null; } });
+    S.reposicoes = S.reposicoes.filter(r => r.origem_sessao_id !== s.id); S.conclusoes = S.conclusoes.filter(k => k.sessao_id !== s.id);
+    S.convocacoes = S.convocacoes.filter(v => v.sessao_id !== s.id); S.sessoes = S.sessoes.filter(x => x !== s);
+    audita("excluir_sessao", String(s.id), { sessao: copia(s), convocacoes: copia(conv) }, null, p_motivo); pes.forEach(p => recalcula(p, s.aula_id)); return pes.length;
+  },
   academy_convocar({ p_sessao, p_pessoas, p_forcar }) {
     const por = exige("admin", "operador"), s = ses(p_sessao); if (s.status !== "prevista") erro("sessao_fechada");
     const ja = S.convocacoes.filter(v => v.sessao_id === s.id), novos = [...new Set(p_pessoas)].filter(id => !ja.some(v => v.pessoa_id === id));
