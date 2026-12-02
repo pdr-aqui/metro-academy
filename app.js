@@ -1,6 +1,6 @@
 "use strict";
 (() => {
-const CFG = window.ACADEMY_CONFIG || {}, DEMO = !CFG.supabaseUrl || /[?&]demo\b/.test(location.search), VER = "0.6.2";
+const CFG = window.ACADEMY_CONFIG || {}, DEMO = !CFG.supabaseUrl || /[?&]demo\b/.test(location.search), VER = "0.6.3";
 const $app = document.getElementById("app"), $modal = document.getElementById("modal"), $aviso = document.getElementById("aviso");
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
 const D0 = s => new Date(String(s).slice(0, 10) + "T12:00:00");
@@ -62,7 +62,7 @@ const STATUS = ["Pendente", "Presente", "Falta", "Em mesa", "Justificada / afast
 const PCL = { "Pendente": "pend", "Presente": "pres", "Falta": "falta", "Em mesa": "mesa", "Justificada / afastado": "just", "Desligado": "desl", "Não se aplica": "na" };
 const chipP = st => `<span class="chip p-${PCL[st] || "pend"}">${esc(st)}</span>`;
 const pode = () => perfil && perfil.papel !== "gestor", admin = () => perfil && perfil.papel === "admin";
-const ativo = p => String(p && p.situacao || "").trim().toUpperCase() === "ATIVO";
+const ativo = p => String(p && p.situacao || "").trim().toUpperCase().match(/^(ATIVO|APROVADO)/) !== null;
 const grupo = (m, k, v) => { if (!m.has(k)) m.set(k, []); m.get(k).push(v); };
 function indexa(b) {
   b.C = b.config; b.pes = new Map(b.pessoas.map(p => [p.id, p])); b.ses = new Map(b.sessoes.map(s => [s.id, s])); b.aul = new Map(b.aulas.map(a => [a.id, a])); b.tur = new Map(b.turmas.map(t => [t.id, t]));

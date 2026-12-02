@@ -49,7 +49,7 @@ const recalculaSessao = sid => { const s = ses(sid); S.convocacoes.filter(v => v
 const F = {
   academy_perfil() { exige(); return { nome: usuario.nome, papel: usuario.papel }; },
   academy_base() {
-    exige(); const ativo = p => String(p.situacao || "").trim().toUpperCase() === "ATIVO";
+    exige(); const ativo = p => String(p.situacao || "").trim().toUpperCase().match(/^(ATIVO|APROVADO)/) !== null;
     return copia({ hoje: hojeISO(), sync_em: S.sync_em, config: S.config,
       pessoas: S.pessoas.filter(p => p.id && (ativo(p) || S.convocacoes.some(v => v.pessoa_id === p.id))).sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR")),
       sem_id: S.pessoas.filter(p => !p.id && ativo(p)).map(({ nome, apelido, gerente, superintendente, diretor }) => ({ nome, apelido, gerente, superintendente, diretor, motivo: "Nome incompleto na ETV" })),
